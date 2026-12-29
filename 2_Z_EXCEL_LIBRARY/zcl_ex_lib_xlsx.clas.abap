@@ -6,6 +6,9 @@
 "! - mỗi phần tử it_sheets một sheet, chép từ template_sheet (trống = sheet đầu); bỏ mọi sheet mẫu;
 "! - ${tag}: trường của data (tên camelCase); kết quả dạng số -> ô số, trừ mã có số 0 đầu (02);
 "! - ${table:mảng.trường}: nhân dòng mẫu theo bảng; ô chỉ có một tag giữ kiểu (trường số -> ô số);
+"! - trường kiểu ngày (D), tag đứng một mình trong ô -> ngày Excel thật (lọc, sắp xếp, tính được):
+"!   ô template có sẵn định dạng ngày thì giữ, chưa có thì dùng ngày ngắn theo máy người mở;
+"!   tag ngày lẫn chữ, ngày trước 01/03/1900 -> chữ YYYY-MM-DD;
 "! - ${rowType:X} + trường ROW_TYPE: nhiều dòng mẫu theo loại dòng; |merge: gộp dọc ô cùng giá trị;
 "! - merge ngang của dòng mẫu nhân theo dòng; merge, định dạng có điều kiện, vùng in, ảnh tĩnh,
 "!   autoFilter, data validation nằm dưới bảng dời theo bảng;
@@ -161,6 +164,25 @@ CLASS zcl_ex_lib_xlsx DEFINITION
       tt_merge_areas TYPE STANDARD TABLE OF ty_merge_area WITH EMPTY KEY.
     " <<< END KietNT21/30.11.2026/Add
 
+    " >>> BEGIN KietNT21/29.12.2026/Add - ngày Excel thật
+    " Style của ô trong template -> style cùng hình thức có định dạng ngày
+    TYPES:
+      BEGIN OF ty_date_style,
+        style      TYPE string, " trống = ô không khai style (style 0)
+        date_style TYPE string, " trống = không dựng được, ô ghi chữ
+      END OF ty_date_style,
+      tt_date_styles TYPE STANDARD TABLE OF ty_date_style WITH EMPTY KEY.
+
+    " styles.xml dùng chung cho mọi sheet kết quả
+    TYPES:
+      BEGIN OF ty_styles,
+        xml         TYPE string,
+        epoch       TYPE d,            " ngày ứng với số 0 của workbook
+        changed     TYPE abap_boolean, " có thêm style -> ghi lại vào tệp
+        date_styles TYPE tt_date_styles,
+      END OF ty_styles.
+    " <<< END KietNT21/29.12.2026/Add
+
     TYPES:
       BEGIN OF ty_component_name,
         type  TYPE string,
@@ -175,6 +197,7 @@ CLASS zcl_ex_lib_xlsx DEFINITION
         workbook       TYPE string VALUE `xl/workbook.xml`,
         workbook_rels  TYPE string VALUE `xl/_rels/workbook.xml.rels`,
         shared_strings TYPE string VALUE `xl/sharedStrings.xml`,
+        styles         TYPE string VALUE `xl/styles.xml`, " KietNT21/29.12.2026/Add
       END OF c_part.
     CONSTANTS c_rel_worksheet TYPE string
       VALUE `http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet`.
@@ -188,6 +211,13 @@ CLASS zcl_ex_lib_xlsx DEFINITION
       VALUE `\$\{table:([a-zA-Z0-9_]+)\.([a-zA-Z0-9_]+)(\|merge)?\}`.
     CONSTANTS c_tag_table_only TYPE string
       VALUE `^\s*\$\{table:[a-zA-Z0-9_]+\.([a-zA-Z0-9_]+)(\|merge)?\}\s*$`.
+    " >>> BEGIN KietNT21/29.12.2026/Add - ngày Excel thật
+    CONSTANTS c_tag_header_only TYPE string VALUE `^\s*\$\{([a-zA-Z0-9_]+)\}\s*$`.
+    " Ngày ngắn có sẵn của Excel, hiện theo thiết lập vùng của máy mở tệp
+    CONSTANTS c_format_short_date TYPE string VALUE `14`.
+    " Excel coi 1900 là năm nhuận: số ngày chỉ khớp lịch từ 01/03/1900
+    CONSTANTS c_first_excel_date TYPE d VALUE '19000301'.
+    " <<< END KietNT21/29.12.2026/Add
     CONSTANTS c_sheet_ref TYPE string
       VALUE `('(?:[^']|'')+'|[^\s'!,()=+\-*/&^<>;:"{}\[\]]+)!(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|\$?\d+:\$?\d+|\$?[A-Z]{1,3}:\$?[A-Z]{1,3})`.
     CONSTANTS c_tag_row_type TYPE string VALUE `(?i)\$\{(?:rowType|row_type):([a-zA-Z0-9_]+)\}`.
@@ -238,7 +268,8 @@ CLASS zcl_ex_lib_xlsx DEFINITION
                 iv_first   TYPE abap_boolean
       EXPORTING ev_xml     TYPE string
                 es_block   TYPE ty_block
-                et_images  TYPE tt_images. " KietNT21/30.11.2026/Add
+                et_images  TYPE tt_images " KietNT21/30.11.2026/Add
+      CHANGING  cs_styles  TYPE ty_styles. " KietNT21/29.12.2026/Add
 
     CLASS-METHODS fill_row
       IMPORTING iv_row          TYPE string
@@ -248,7 +279,8 @@ CLASS zcl_ex_lib_xlsx DEFINITION
                 iv_generated    TYPE abap_boolean
       EXPORTING ev_xml          TYPE string
       CHANGING  ct_merge_values TYPE tt_merge_values
-                ct_images       TYPE tt_images. " KietNT21/30.11.2026/Add
+                ct_images       TYPE tt_images " KietNT21/30.11.2026/Add
+                cs_styles       TYPE ty_styles. " KietNT21/29.12.2026/Add
 
     CLASS-METHODS fill_cell
       IMPORTING iv_cell         TYPE string
@@ -258,7 +290,8 @@ CLASS zcl_ex_lib_xlsx DEFINITION
                 iv_generated    TYPE abap_boolean
       EXPORTING ev_cell         TYPE string
       CHANGING  ct_merge_values TYPE tt_merge_values
-                ct_images       TYPE tt_images. " KietNT21/30.11.2026/Add
+                ct_images       TYPE tt_images " KietNT21/30.11.2026/Add
+                cs_styles       TYPE ty_styles. " KietNT21/29.12.2026/Add
 
     " >>> BEGIN KietNT21/30.11.2026/Add - ảnh ${image:..}
     "! Vị trí neo của ảnh: ô chứa tag -> hết ô đó, hoặc hết vùng merge bắt đầu ở ô đó
@@ -374,12 +407,32 @@ CLASS zcl_ex_lib_xlsx DEFINITION
       IMPORTING ir_value       TYPE REF TO data
       RETURNING VALUE(rv_text) TYPE string.
 
-    "! Ô từ tag bảng đứng một mình: số -> ô số, boolean -> ô TRUE/FALSE, còn lại chữ
+    "! Ô từ tag đứng một mình: số -> ô số, ngày -> ngày Excel, boolean -> ô TRUE/FALSE, còn lại chữ
     CLASS-METHODS typed_cell
       IMPORTING iv_reference   TYPE string
                 iv_style       TYPE string
                 ir_value       TYPE REF TO data
+      CHANGING  cs_styles      TYPE ty_styles " KietNT21/29.12.2026/Add
       RETURNING VALUE(rv_cell) TYPE string.
+
+    " >>> BEGIN KietNT21/29.12.2026/Add - ngày Excel thật
+    CLASS-METHODS is_date_value
+      IMPORTING ir_value          TYPE REF TO data
+      RETURNING VALUE(rv_is_date) TYPE abap_boolean.
+
+    "! Style ghi ngày thay cho iv_style: style đã là định dạng ngày thì giữ, chưa thì thêm bản sao
+    "! có định dạng ngày ngắn (font, màu, viền không đổi); trống = template không có style này
+    CLASS-METHODS date_style
+      IMPORTING iv_style        TYPE string
+      CHANGING  cs_styles       TYPE ty_styles
+      RETURNING VALUE(rv_style) TYPE string.
+
+    "! Định dạng số iv_format_id hiện ngày (chỉ có giờ thì không tính)
+    CLASS-METHODS is_date_format
+      IMPORTING iv_styles         TYPE string
+                iv_format_id      TYPE string
+      RETURNING VALUE(rv_is_date) TYPE abap_boolean.
+    " <<< END KietNT21/29.12.2026/Add
 
     CLASS-METHODS text_cell
       IMPORTING iv_reference   TYPE string
@@ -597,6 +650,7 @@ CLASS ZCL_EX_LIB_XLSX IMPLEMENTATION.
     DATA lv_names      TYPE string.
     DATA lv_formulas   TYPE abap_boolean.
     DATA lt_media      TYPE tt_media. " KietNT21/30.11.2026/Add - tệp ảnh dùng chung giữa các sheet
+    DATA ls_styles     TYPE ty_styles. " KietNT21/29.12.2026/Add - style ngày dùng chung giữa các sheet
 
     CLEAR: ev_content, ev_error.
 
@@ -626,6 +680,14 @@ CLASS ZCL_EX_LIB_XLSX IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " >>> BEGIN KietNT21/29.12.2026/Add - ngày Excel = số ngày tính từ mốc của workbook (1900 hoặc 1904)
+    ls_styles-xml   = read_part( io_zip = lo_zip iv_name = c_part-styles ).
+    ls_styles-epoch = COND #( WHEN find( val  = lv_workbook
+                                         pcre = `<workbookPr\b[^>]*\sdate1904="(?:1|true)"` ) >= 0
+                              THEN '19040101'
+                              ELSE '18991230' ).
+    " <<< END KietNT21/29.12.2026/Add
+
     LOOP AT it_sheets INTO DATA(ls_sheet).
       DATA(lv_index) = sy-tabix.
 
@@ -649,7 +711,8 @@ CLASS ZCL_EX_LIB_XLSX IMPLEMENTATION.
                             iv_first   = xsdbool( lv_index = 1 )
                   IMPORTING ev_xml     = DATA(lv_sheet_xml)
                             es_block   = DATA(ls_block)
-                            et_images  = DATA(lt_images) ). " KietNT21/30.11.2026/Add
+                            et_images  = DATA(lt_images) " KietNT21/30.11.2026/Add
+                  CHANGING  cs_styles  = ls_styles ). " KietNT21/29.12.2026/Add
 
       copy_sheet_parts( EXPORTING io_zip      = lo_zip
                                   is_template = ls_template
@@ -771,6 +834,11 @@ CLASS ZCL_EX_LIB_XLSX IMPLEMENTATION.
     write_part( io_zip = lo_zip iv_name = c_part-workbook      iv_text = lv_workbook ).
     write_part( io_zip = lo_zip iv_name = c_part-workbook_rels iv_text = lv_rels ).
     write_part( io_zip = lo_zip iv_name = c_part-content_types iv_text = lv_types ).
+    " >>> BEGIN KietNT21/29.12.2026/Add
+    IF ls_styles-changed = abap_true.
+      write_part( io_zip = lo_zip iv_name = c_part-styles iv_text = ls_styles-xml ).
+    ENDIF.
+    " <<< END KietNT21/29.12.2026/Add
 
     ev_content = lo_zip->save( ).
   ENDMETHOD.
@@ -992,7 +1060,8 @@ CLASS ZCL_EX_LIB_XLSX IMPLEMENTATION.
                                 iv_generated    = abap_true
                       IMPORTING ev_xml          = lv_row_xml
                       CHANGING  ct_merge_values = lt_merge_values
-                                ct_images       = et_images ). " KietNT21/30.11.2026/Add
+                                ct_images       = et_images " KietNT21/30.11.2026/Add
+                                cs_styles       = cs_styles ). " KietNT21/29.12.2026/Add
             lv_rows_new = lv_rows_new && lv_row_xml.
             LOOP AT lt_row_merges INTO DATA(ls_row_merge) WHERE row = ls_row_template-row.
               APPEND |{ ls_row_merge-col1 }{ lv_target }:{ ls_row_merge-col2 }{ lv_target }| TO lt_merges.
@@ -1009,11 +1078,13 @@ CLASS ZCL_EX_LIB_XLSX IMPLEMENTATION.
                           iv_generated    = abap_false
                 IMPORTING ev_xml          = lv_row_xml
                 CHANGING  ct_merge_values = lt_merge_values
-                          ct_images       = et_images ). " KietNT21/30.11.2026/Add
+                          ct_images       = et_images " KietNT21/30.11.2026/Add
+                          cs_styles       = cs_styles ). " KietNT21/29.12.2026/Add
       lv_rows_new = lv_rows_new && lv_row_xml.
     ENDLOOP.
 
     " 5. |merge: gộp dọc các ô liền nhau cùng giá trị trong bảng (cả ô trống)
+    SORT lt_merge_values BY row column. " KietNT21/29.12.2026/Add - tìm nhị phân, bảng nhiều dòng không chậm
     LOOP AT lt_merge_values INTO DATA(ls_merge_value).
       IF NOT line_exists( lt_columns[ table_line = ls_merge_value-column ] ).
         APPEND ls_merge_value-column TO lt_columns.
@@ -1028,7 +1099,8 @@ CLASS ZCL_EX_LIB_XLSX IMPLEMENTATION.
         " Dòng không có ô |merge ở cột này (loại dòng khác) và điểm cuối: giá trị riêng, ngắt nhóm
         DATA(lv_value) = |\n#{ lv_current }|.
         IF lv_step <= lv_generated.
-          READ TABLE lt_merge_values INTO DATA(ls_found) WITH KEY column = lv_column row = lv_current.
+          READ TABLE lt_merge_values INTO DATA(ls_found)
+               WITH KEY row = lv_current column = lv_column BINARY SEARCH. " KietNT21/29.12.2026/Fix
           IF sy-subrc = 0.
             lv_value = ls_found-value.
           ENDIF.
@@ -1136,7 +1208,8 @@ CLASS ZCL_EX_LIB_XLSX IMPLEMENTATION.
                            iv_generated    = iv_generated
                  IMPORTING ev_cell         = DATA(lv_cell)
                  CHANGING  ct_merge_values = ct_merge_values
-                           ct_images       = ct_images ). " KietNT21/30.11.2026/Add
+                           ct_images       = ct_images " KietNT21/30.11.2026/Add
+                           cs_styles       = cs_styles ). " KietNT21/29.12.2026/Add
       ev_xml = ev_xml && lv_cell.
     ENDLOOP.
     ev_xml = ev_xml && `</row>`.
@@ -1187,7 +1260,10 @@ CLASS ZCL_EX_LIB_XLSX IMPLEMENTATION.
         SUBMATCHES DATA(lv_field) DATA(lv_merge).
       IF sy-subrc = 0.
         DATA(lr_value) = component_ref( ir_data = is_context-line iv_camel_name = lv_field ).
-        ev_cell = typed_cell( iv_reference = lv_new_ref iv_style = lv_style ir_value = lr_value ).
+        ev_cell = typed_cell( EXPORTING iv_reference = lv_new_ref
+                                        iv_style     = lv_style
+                                        ir_value     = lr_value
+                              CHANGING  cs_styles    = cs_styles ). " KietNT21/29.12.2026/Add
         IF lv_merge IS NOT INITIAL.
           APPEND VALUE #( column = lv_column row = iv_new_row value = value_text( lr_value ) ) TO ct_merge_values.
         ENDIF.
@@ -1211,6 +1287,20 @@ CLASS ZCL_EX_LIB_XLSX IMPLEMENTATION.
       ENDIF.
       RETURN.
     ENDIF.
+
+    " >>> BEGIN KietNT21/29.12.2026/Add - tag của sheet đứng một mình, trường ngày -> ngày Excel
+    FIND FIRST OCCURRENCE OF PCRE c_tag_header_only IN lv_template SUBMATCHES lv_field.
+    IF sy-subrc = 0.
+      lr_value = component_ref( ir_data = is_context-header iv_camel_name = lv_field ).
+      IF is_date_value( lr_value ) = abap_true.
+        ev_cell = typed_cell( EXPORTING iv_reference = lv_new_ref
+                                        iv_style     = lv_style
+                                        ir_value     = lr_value
+                              CHANGING  cs_styles    = cs_styles ).
+        RETURN.
+      ENDIF.
+    ENDIF.
+    " <<< END KietNT21/29.12.2026/Add
 
     " Tag của sheet: kết quả trông như số -> ô số
     lv_value = substitute( iv_template = trim( lv_template ) is_context = is_context ).
@@ -1562,8 +1652,95 @@ CLASS ZCL_EX_LIB_XLSX IMPLEMENTATION.
                 COND string( WHEN iv_style IS NOT INITIAL THEN | s="{ iv_style }"| ) &&
                 | t="b"><v>{ COND string( WHEN <lv_value> IS INITIAL THEN `0` ELSE `1` ) }</v></c>|.
     ELSE.
+      " >>> BEGIN KietNT21/29.12.2026/Add - ngày = số ngày từ mốc của workbook + style định dạng ngày
+      IF is_date_value( ir_value ) = abap_true.
+        DATA(lv_date) = CONV d( <lv_value> ).
+        DATA(lv_days) = lv_date - cs_styles-epoch.
+        " Ngày sai lịch (vd tháng 13) tính ngược không ra chính nó -> ghi chữ
+        IF lv_date >= c_first_excel_date AND lv_days >= 0 AND
+           CONV d( cs_styles-epoch + lv_days ) = lv_date.
+          DATA(lv_date_style) = date_style( EXPORTING iv_style  = iv_style
+                                            CHANGING  cs_styles = cs_styles ).
+          IF lv_date_style IS NOT INITIAL.
+            rv_cell = number_cell( iv_reference = iv_reference
+                                   iv_style     = lv_date_style
+                                   iv_number    = |{ lv_days }| ).
+            RETURN.
+          ENDIF.
+        ENDIF.
+      ENDIF.
+      " <<< END KietNT21/29.12.2026/Add
       rv_cell = text_cell( iv_reference = iv_reference iv_style = iv_style iv_text = value_text( ir_value ) ).
     ENDIF.
+  ENDMETHOD.
+
+
+  METHOD is_date_value.
+    IF ir_value IS BOUND.
+      rv_is_date = xsdbool( cl_abap_typedescr=>describe_by_data_ref( ir_value )->type_kind =
+                            cl_abap_typedescr=>typekind_date ).
+    ENDIF.
+  ENDMETHOD.
+
+
+  METHOD date_style.
+    " Mỗi style của template chỉ dò styles.xml một lần, kể cả khi không dựng được
+    READ TABLE cs_styles-date_styles INTO DATA(ls_known) WITH KEY style = iv_style.
+    IF sy-subrc = 0.
+      rv_style = ls_known-date_style.
+      RETURN.
+    ENDIF.
+
+    FIND FIRST OCCURRENCE OF PCRE `(?s)<cellXfs\b[^>]*>(.*?)</cellXfs>` IN cs_styles-xml
+      MATCH OFFSET DATA(lv_offset) MATCH LENGTH DATA(lv_length) SUBMATCHES DATA(lv_xfs).
+    IF sy-subrc = 0.
+      FIND ALL OCCURRENCES OF PCRE `(?s)<xf\b[^>]*/>|<xf\b[^>]*>.*?</xf>` IN lv_xfs RESULTS DATA(lt_xfs).
+      " Số style đếm từ 0
+      DATA(lv_index) = CONV i( iv_style ).
+      READ TABLE lt_xfs INTO DATA(ls_xf) INDEX lv_index + 1.
+      IF sy-subrc = 0.
+        DATA(lv_xf) = substring( val = lv_xfs off = ls_xf-offset len = ls_xf-length ).
+        IF is_date_format( iv_styles    = cs_styles-xml
+                           iv_format_id = get_attribute( iv_element = lv_xf iv_name = `numFmtId` ) ) = abap_true.
+          rv_style = |{ lv_index }|.
+        ELSE.
+          lv_xf = replace( val  = lv_xf
+                           pcre = `\s(?:numFmtId|applyNumberFormat)="[^"]*"`
+                           with = ``
+                           occ  = 0 ).
+          lv_xf = replace( val  = lv_xf
+                           sub  = `<xf`
+                           with = |<xf numFmtId="{ c_format_short_date }" applyNumberFormat="1"| ).
+          rv_style = |{ lines( lt_xfs ) }|.
+          cs_styles-xml = substring( val = cs_styles-xml len = lv_offset ) &&
+                          |<cellXfs count="{ lines( lt_xfs ) + 1 }">| && lv_xfs && lv_xf && `</cellXfs>` &&
+                          substring( val = cs_styles-xml off = lv_offset + lv_length ).
+          cs_styles-changed = abap_true.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+
+    APPEND VALUE #( style = iv_style date_style = rv_style ) TO cs_styles-date_styles.
+  ENDMETHOD.
+
+
+  METHOD is_date_format.
+    " Định dạng khai trong template; các mã khác là định dạng có sẵn của Excel
+    DATA(lv_pattern) = `<numFmt\b[^>]*\snumFmtId="` && iv_format_id && `"[^>]*>`.
+    DATA(lv_element) = match( val = iv_styles pcre = lv_pattern occ = 1 ).
+    IF lv_element IS INITIAL.
+      DATA(lv_id) = CONV i( iv_format_id ).
+      rv_is_date = xsdbool( lv_id BETWEEN 14 AND 17 OR lv_id = 22 OR lv_id BETWEEN 27 AND 31 OR
+                            lv_id = 36 OR lv_id BETWEEN 50 AND 58 ).
+      RETURN.
+    ENDIF.
+
+    " Bỏ chữ cố định và phần trong ngoặc vuông (vd "VND", [Red]) rồi tìm ngày, năm hoặc tháng không kèm giờ
+    DATA(lv_code) = replace( val  = unescape_xml( get_attribute( iv_element = lv_element iv_name = `formatCode` ) )
+                             pcre = `"[^"]*"|\\.|\[[^\]]*\]|[_*].`
+                             with = ``
+                             occ  = 0 ).
+    rv_is_date = xsdbool( find( val = lv_code pcre = `(?i)[dy]|^[^hs]*m[^hs]*$` ) >= 0 ).
   ENDMETHOD.
 
 

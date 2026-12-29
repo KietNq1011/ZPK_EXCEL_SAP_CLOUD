@@ -234,6 +234,22 @@ App mẫu có đủ ba cách, cùng một câu SELECT, xem method `build_group_s
 - `|merge` so theo chữ: hai cha khác nhau nhưng cùng tên và nằm liền nhau sẽ gộp chung. Khi đó đưa mã cha vào cùng ô.
 - Mỗi sheet một bảng. Cần hai bảng thì tách hai sheet.
 
+### 3e. Cột ngày
+
+Khai trường kiểu ngày (`d` hoặc data element ngày) trong cấu trúc dữ liệu, tag đứng một mình trong ô: `${table:lines.postingDate}` hoặc `${docDate}`. Ô kết quả là ngày Excel thật, lọc, sắp xếp và tính được.
+
+```abap
+BEGIN OF ty_line,
+  posting_date TYPE d,        " ngày Excel thật
+  period_text  TYPE string,   " chữ, giữ nguyên như app ghi
+END OF ty_line.
+```
+
+- Muốn hiện `dd/mm/yyyy`: đặt định dạng ngày cho ô chứa tag trong template. Ô chưa có định dạng ngày thì dùng ngày ngắn theo máy người mở (có máy chỉ hiện 2 số năm).
+- Font, màu, viền của ô mẫu giữ nguyên.
+- Ngày trống thành ô trống. Ngày trước 01/03/1900, ngày sai lịch, hoặc tag ngày đứng chung với chữ thì ghi chữ `YYYY-MM-DD`.
+- Cột hẹp quá Excel hiện `####`: nới cột trong template.
+
 ## 4. Kiểm sau khi cài
 
 1. Chạy Unit Test (Ctrl+Shift+F10) cho `ZCL_ATTACHMENT_LINE`, `ZCL_EX_LIB_XLSX`, `ZCL_EMAIL_SENDER`, `ZCL_REPORT_OUTPUT`.
@@ -264,8 +280,10 @@ App mẫu có đủ ba cách, cùng một câu SELECT, xem method `build_group_s
 
 ## 7. Tình trạng ngày 29/12/2026
 
-- Tách từ `CORE_EXCEL`. Phần dựng tệp trong `ZCL_EX_LIB_XLSX` giữ nguyên mã, chỉ bỏ 2 method trên, đổi kiểu của `iv_excel_id` và sửa ghi chú.
+- Tách từ `CORE_EXCEL`: `ZCL_EX_LIB_XLSX` bỏ 2 method trên và đổi kiểu của `iv_excel_id`.
+- Khác bản đầy đủ từ 29/12/2026: trường ngày thành ngày Excel thật (mục 3e), `|merge` tìm nhị phân thay vì quét cả bảng. Bản đầy đủ vẫn ghi ngày dạng chữ.
 - `ZI_ATTACHMENT_LINE` và `5_SAMPLE_CDS` là phần mới. Logic chọn tệp mới nhất đã chạy thử bằng SQL (chỉ đọc) trên một kho tệp đang dùng thật: mỗi mã dòng ra đúng một tệp, là tệp mới nhất.
 - Đã qua kiểm cú pháp trên một hệ thống S/4HANA Cloud Public Edition, không lưu. Riêng 2 bảng `ZTB_EX_LIB_H`, `ZTB_EX_LIB_H_D` và CDS `ZI_TB_EX_LIB_H` chưa kiểm được trọn vẹn, vì hệ thống đó đang chạy bản đầy đủ dùng các trường đã bỏ.
-- Template mẫu 3 sheet đã trộn thử với dữ liệu quốc gia thật (EN, VI, mỗi sheet 249 quốc gia), nhưng bằng thư viện UI5 của bản đầy đủ. Bộ dựng tệp ABAP chưa chạy thử với mẫu này.
-- [Unverified] Chưa cài vào hệ thống trống nào, chưa chạy unit test, chưa bấm nút thật, chưa deploy app upload template với app ID mới.
+- `ZCL_EX_LIB_XLSX` đã chạy ngoài hệ thống SAP, bằng bộ chuyển ABAP sang JavaScript (abaplint transpiler + open-abap): 8/8 unit test đạt; template mẫu 3 sheet với 249 quốc gia và một template đủ kiểu định dạng ngày đều mở được bằng Excel 16.
+- Đo gộp ô cũng trên bộ chạy đó, một cột `|merge`: 8.000 dòng từ 16,8 giây còn 7,8 giây, tệp ra giống hệt. Thời gian trên ABAP thật chưa đo.
+- [Unverified] Chưa cài vào hệ thống trống nào, chưa chạy unit test trên SAP, chưa bấm nút thật, chưa deploy app upload template với app ID mới.
