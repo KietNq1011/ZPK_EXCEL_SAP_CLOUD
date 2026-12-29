@@ -1,0 +1,108 @@
+managed with additional save implementation in class ZBP_I_EMAILRECIPIENTSPERS_S unique;
+strict ( 1 );
+with draft;
+define behavior for ZI_EmailRecipientsPerS_S alias EmailRecipientsPAll
+draft table ZTB_BC_EMLR_D_S
+with unmanaged save
+lock master total etag LastChangedAtMax
+authorization master( global )
+{
+  field ( readonly )
+   SingletonID;
+
+  field ( features : instance )
+   TransportRequestID;
+
+  field ( notrigger )
+   SingletonID,
+   LastChangedAtMax;
+
+
+  update;
+  internal create;
+  internal delete;
+
+  draft action ( features : instance ) Edit with additional implementation;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare {
+    validation EmailRecipientsPerS ~ ValidateDataConsistency;
+  }
+  action ( features : instance ) SelectCustomizingTransptReq parameter D_SelectCustomizingTransptReqP result [1] $self;
+
+  association _EmailRecipientsPerS { create ( features : instance ); with draft; }
+
+  validation ValidateTransportRequest on save ##NOT_ASSIGNED_TO_DETACT
+  {
+    create;
+    update;
+  }
+
+  side effects
+  {
+    action SelectCustomizingTransptReq affects
+        $self;
+  }
+
+}
+
+define behavior for ZI_EmailRecipientsPerS alias EmailRecipientsPerS ##UNMAPPED_FIELD[SingletonID]
+persistent table ZTB_BC_EMLRCPT
+draft table ZTB_BC_EMLRCP_D
+etag master LocalLastChangedAt
+lock dependent by _EmailRecipientsPAll
+authorization dependent by _EmailRecipientsPAll
+{
+  field ( mandatory : create )
+   Scenario,
+   SeqNo;
+
+  field ( readonly )
+   SingletonID,
+   ChangedBy,
+   ChangedAt,
+   LocalLastChangedAt;
+
+  field ( readonly : update )
+   Scenario,
+   SeqNo;
+
+  field ( notrigger )
+   SingletonID,
+   ChangedBy,
+   ChangedAt,
+   LocalLastChangedAt;
+
+
+  update( features : global );
+  delete( features : global );
+
+  mapping for ZTB_BC_EMLRCPT
+  {
+    Scenario = SCENARIO;
+    SeqNo = SEQ_NO;
+    Email = EMAIL;
+    RcptType = RCPT_TYPE;
+    FilterValue = FILTER_VALUE;
+    Active = ACTIVE;
+    ChangedBy = CHANGED_BY;
+    ChangedAt = CHANGED_AT;
+    LocalLastChangedAt = LOCAL_LAST_CHANGED_AT;
+  }
+
+  association _EmailRecipientsPAll { with draft; }
+
+  validation ValidateTransportRequest on save ##NOT_ASSIGNED_TO_DETACT
+  {
+    create;
+    update;
+    delete;
+  }
+  validation ValidateDataConsistency on save
+  {
+    create;
+    update;
+  }
+
+}

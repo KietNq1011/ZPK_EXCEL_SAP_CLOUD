@@ -1,0 +1,8 @@
+projection;
+strict ( 2 );
+
+define behavior for ZC_REPORT_DEMO alias Demo
+{
+  use action attachFile;
+  use action sendMail;
+}

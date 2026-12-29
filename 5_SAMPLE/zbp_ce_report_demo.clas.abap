@@ -1,0 +1,7 @@
+CLASS zbp_ce_report_demo DEFINITION PUBLIC ABSTRACT FINAL FOR BEHAVIOR OF zce_report_demo.
+ENDCLASS.
+
+
+
+CLASS zbp_ce_report_demo IMPLEMENTATION.
+ENDCLASS.

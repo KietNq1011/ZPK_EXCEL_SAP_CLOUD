@@ -1,0 +1,21 @@
+@EndUserText.label : 'Draft table for entity ZI_ATTACHMENT_I'
+@AbapCatalog.enhancement.category : #EXTENSIBLE_ANY
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table ztb_attach_i_d {
+
+  key mandt          : mandt not null;
+  key attachmentid   : sysuuid_x16 not null;
+  key moduleobject   : zde_module_object not null;
+  key appid          : zde_app_id not null;
+  key documentid     : zde_document_id not null;
+  note               : zde_note;
+  createdby          : abp_creation_user;
+  createdat          : abp_creation_tstmpl;
+  locallastchangedby : abp_locinst_lastchange_user;
+  locallastchangedat : abp_locinst_lastchange_tstmpl;
+  lastchangedat      : abp_lastchange_tstmpl;
+  "%admin"           : include sych_bdl_draft_admin_inc;
+
+}

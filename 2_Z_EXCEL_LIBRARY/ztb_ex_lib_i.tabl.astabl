@@ -1,0 +1,18 @@
+@EndUserText.label : 'Excel Template Library - Items'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #ALLOWED
+define table ztb_ex_lib_i {
+
+  key client       : abap.clnt not null;
+  key excel_id     : abap.char(12) not null;
+  key version      : abap.int4 not null;
+  file_name        : abap.string(0);
+  mime_type        : abap.string(0);
+  file_content     : abap.rawstring(0);
+  file_size        : abap.int4;
+  reason_ver_upgrd : abap.char(258);
+  include zst_dbfooter;
+
+}

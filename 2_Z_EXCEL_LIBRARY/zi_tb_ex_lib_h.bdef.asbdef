@@ -1,0 +1,75 @@
+managed implementation in class ZBP_I_TB_EX_LIB_H unique;
+strict ( 2 );
+with draft;
+
+define behavior for ZI_TB_EX_LIB_H
+persistent table ztb_ex_lib_h
+draft table ztb_ex_lib_h_d
+lock master
+total etag LastChangedAt
+authorization master ( global, instance )
+etag master LocalLastChangedAt
+{
+  create ( features : global );
+  update;
+  delete;
+  association _Items { create; with draft; }
+
+  field ( readonly : update ) ExcelId;
+  field ( readonly ) CreatedBy, CreatedAt, LastChangedAt, LastChangedBy, LocalLastChangedBy, LocalLastChangedAt;
+
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Edit;
+  draft action Resume;
+  draft determine action Prepare;
+
+  mapping for ztb_ex_lib_h
+    {
+      ExcelId            = excel_id;
+      Description        = description;
+      createdBy          = created_by;
+      createdAt          = created_at;
+      lastChangedAt      = last_changed_at;
+      lastChangedBy      = last_changed_by;
+      localLastChangedBy = local_last_changed_by;
+      localLastChangedAt = local_last_changed_at;
+    }
+}
+
+define behavior for ZI_TB_EX_LIB_I
+persistent table ztb_ex_lib_i
+draft table ztb_ex_lib_i_d
+lock dependent by _Header
+authorization dependent by _Header
+early numbering
+etag master localLastChangedAt
+{
+  update;
+  delete;
+
+  association _Header { with draft; }
+
+  field ( readonly ) ExcelId;
+  field ( readonly ) Version, FileSize;
+  field ( readonly ) CreatedBy, CreatedAt, LastChangedAt, LastChangedBy, LocalLastChangedBy, LocalLastChangedAt;
+
+  determination calculateFileSize on modify { field FileContent; }
+
+  mapping for ztb_ex_lib_i
+    {
+      ExcelId            = excel_id;
+      Version            = version;
+      FileName           = file_name;
+      MimeType           = mime_type;
+      FileContent        = file_content;
+      FileSize           = file_size;
+      ReasonVerUpgrd     = reason_ver_upgrd;
+      createdBy          = created_by;
+      createdAt          = created_at;
+      lastChangedAt      = last_changed_at;
+      lastChangedBy      = last_changed_by;
+      localLastChangedBy = local_last_changed_by;
+      localLastChangedAt = local_last_changed_at;
+    }
+}

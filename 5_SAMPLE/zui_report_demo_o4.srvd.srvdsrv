@@ -1,0 +1,4 @@
+@EndUserText.label: 'Report library - Demo'
+define service ZUI_REPORT_DEMO_O4 {
+  expose ZCE_REPORT_DEMO as Demo;
+}

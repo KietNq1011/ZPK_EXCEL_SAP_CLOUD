@@ -1,0 +1,13 @@
+@EndUserText.label : 'Excel Template Library - Header Test'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #ALLOWED
+define table ztb_ex_lib_h {
+
+  key client           : abap.clnt not null;
+  key excel_id         : abap.char(12) not null;
+  description          : abap.char(255);
+  include zst_dbfooter;
+
+}

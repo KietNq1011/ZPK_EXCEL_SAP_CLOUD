@@ -1,0 +1,14 @@
+unmanaged implementation in class zbp_r_report_demo unique;
+strict ( 2 );
+
+define behavior for ZR_REPORT_DEMO alias Demo
+lock master
+authorization master ( global )
+{
+  field ( readonly ) LanguageISO;
+
+  // Gắn tệp lên chính dòng đã chọn; $self để màn hình thấy tệp ngay
+  action attachFile result [1] $self;
+
+  action sendMail;
+}

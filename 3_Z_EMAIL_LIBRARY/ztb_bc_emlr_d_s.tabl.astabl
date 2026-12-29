@@ -1,0 +1,14 @@
+@EndUserText.label : 'ZI_EmailRecipientsPerS_S - Draft'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #L
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table ztb_bc_emlr_d_s {
+
+  key client         : mandt not null;
+  key singletonid    : abap.int1 not null;
+  lastchangedatmax   : abp_lastchange_tstmpl;
+  transportrequestid : sxco_transport;
+  "%admin"           : include sych_bdl_draft_admin_inc;
+
+}

@@ -1,0 +1,21 @@
+@EndUserText.label : 'ZI_EmailRecipientsPerS - Draft'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #L
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table ztb_bc_emlrcp_d {
+
+  key client         : mandt not null;
+  key scenario       : zde_email_scenario not null;
+  key seqno          : zde_email_seq_no not null;
+  email              : zde_email_address;
+  rcpttype           : zde_email_rcpt_type;
+  filtervalue        : zde_email_filter;
+  active             : abap_boolean;
+  changedby          : abp_lastchange_user;
+  changedat          : abp_lastchange_tstmpl;
+  locallastchangedat : abp_locinst_lastchange_tstmpl;
+  singletonid        : abap.int1;
+  "%admin"           : include sych_bdl_draft_admin_inc;
+
+}

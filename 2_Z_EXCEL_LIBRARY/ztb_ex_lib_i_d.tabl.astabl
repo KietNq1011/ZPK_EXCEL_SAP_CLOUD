@@ -1,0 +1,24 @@
+@EndUserText.label : 'Draft table for entity ZI_TB_EX_LIB_I'
+@AbapCatalog.enhancement.category : #EXTENSIBLE_ANY
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table ztb_ex_lib_i_d {
+
+  key mandt          : mandt not null;
+  key excelid        : abap.char(12) not null;
+  key version        : abap.int4 not null;
+  filename           : abap.string(0);
+  mimetype           : abap.sstring(255);
+  filecontent        : abap.rawstring(0);
+  filesize           : abap.int4;
+  reasonverupgrd     : abap.char(258);
+  createdby          : abp_creation_user;
+  createdat          : abp_creation_tstmpl;
+  lastchangedat      : abp_lastchange_tstmpl;
+  lastchangedby      : abp_lastchange_user;
+  locallastchangedby : abp_locinst_lastchange_user;
+  locallastchangedat : abp_locinst_lastchange_tstmpl;
+  "%admin"           : include sych_bdl_draft_admin_inc;
+
+}

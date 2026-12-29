@@ -1,0 +1,5 @@
+@ObjectModel.leadingEntity.name: 'ZI_EmailRecipientsPerS_S'
+define service ZUI_EMAILRECIPIENTSPERS {
+  expose ZI_EMAILRECIPIENTSPERS_S as EmailRecipientsPAll;
+  expose ZI_EMAILRECIPIENTSPERS as EmailRecipientsPerS;
+}

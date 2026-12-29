@@ -1,0 +1,39 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: { typeName: 'Language', typeNamePlural: 'Languages',
+                  title: { type: #STANDARD, value: 'LanguageName' } }
+@UI.presentationVariant: [ { sortOrder: [ { by: 'LanguageISO', direction: #ASC } ],
+                             visualizations: [ { type: #AS_LINEITEM } ] } ]
+annotate entity ZCE_REPORT_DEMO with
+{
+  @UI.facet: [ { id: 'General', purpose: #STANDARD, type: #IDENTIFICATION_REFERENCE,
+                 label: 'General', position: 10 } ]
+  @EndUserText.label: 'Language'
+  @UI.lineItem: [ { position: 10, importance: #HIGH } ]
+  @UI.identification: [ { position: 10 } ]
+  @UI.selectionField: [ { position: 10 } ]
+  LanguageISO;
+
+  @EndUserText.label: 'Language Name'
+  @UI.lineItem: [ { position: 20, importance: #HIGH } ]
+  @UI.identification: [ { position: 20 } ]
+  LanguageName;
+
+  @EndUserText.label: 'Countries'
+  @UI.lineItem: [ { position: 30 } ]
+  @UI.identification: [ { position: 30 } ]
+  CountryCount;
+
+  // #CHANGE_SET: mọi dòng chọn đi trong một lần gọi
+  @EndUserText.label: 'Attachment'
+  @UI.lineItem: [ { position: 40, importance: #HIGH },
+                  { type: #FOR_ACTION, dataAction: 'attachFile', label: 'Gắn tệp',
+                    invocationGrouping: #CHANGE_SET },
+                  { type: #FOR_ACTION, dataAction: 'sendMail', label: 'Gửi mail',
+                    invocationGrouping: #CHANGE_SET } ]
+  @UI.identification: [ { position: 40 } ]
+  Attachment;
+  @UI.hidden: true
+  Filename;
+  @UI.hidden: true
+  Mimetype;
+}

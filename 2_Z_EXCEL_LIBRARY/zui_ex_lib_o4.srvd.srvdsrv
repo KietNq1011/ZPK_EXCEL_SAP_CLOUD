@@ -1,0 +1,5 @@
+@EndUserText.label: 'Service Definition ZUI_EX_LIB_O4'
+define service ZUI_EX_LIB_O4 {
+  expose ZC_TB_EX_LIB_H as excelLibraryHeader;
+  expose ZC_TB_EX_LIB_I as excelLibraryItem;
+}

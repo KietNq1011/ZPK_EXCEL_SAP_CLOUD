@@ -1,0 +1,28 @@
+projection;
+strict ( 2 );
+use draft;
+
+define behavior for ZC_TB_EX_LIB_H //alias Header
+{
+  // Mở khóa các nút chức năng cơ bản cho Header
+  use create;
+  use update;
+  use delete;
+
+  use action Activate;
+  use action Discard;
+  use action Edit;
+  use action Resume;
+  use action Prepare;
+
+  // Cho phép tạo Item con từ Header
+  use association _Items { create; with draft; }
+}
+
+define behavior for ZC_TB_EX_LIB_I //alias Items
+{
+  use update;
+  use delete;
+
+  use association _Header;
+}

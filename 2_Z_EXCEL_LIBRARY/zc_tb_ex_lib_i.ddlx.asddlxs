@@ -1,0 +1,102 @@
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: 'Excel Version',
+    typeNamePlural: 'Excel Versions',
+    title: { type: #STANDARD, value: 'Version' },
+    description: { type: #STANDARD, value: 'FileName' }
+  }
+}
+annotate view ZC_TB_EX_LIB_I with
+{
+  // =====================================================================
+  // 1. CẤU HÌNH FACETS (KHỐI HIỂN THỊ CHI TIẾT ITEM)
+  // =====================================================================
+  @UI.facet: [
+    { 
+      id: 'GeneralInfo', 
+      purpose: #STANDARD, 
+      type: #FIELDGROUP_REFERENCE, 
+      label: 'File Information', 
+      position: 10, 
+      targetQualifier: 'GeneralGrp' 
+    },
+    { 
+      id: 'AdminData', 
+      purpose: #STANDARD, 
+      type: #FIELDGROUP_REFERENCE, 
+      label: 'Admin Data', 
+      position: 20, 
+      targetQualifier: 'AdminGrp' 
+    }
+  ]
+
+  // =====================================================================
+  // 2. THÔNG TIN FILE (FILE INFORMATION)
+  // =====================================================================
+  
+  // ExcelId đã có ở Header, nên ở dòng Item ta có thể ẩn đi cho gọn giao diện
+  @UI.hidden: true
+  ExcelId;
+
+  @EndUserText.label: 'Version'
+  @UI.lineItem: [{ position: 10 }]
+  @UI.fieldGroup: [{ qualifier: 'GeneralGrp', position: 10 }]
+  Version;
+
+@UI.hidden: true
+  @EndUserText.label: 'File Name'
+  @UI.lineItem: [{ position: 20 }]
+  @UI.fieldGroup: [{ qualifier: 'GeneralGrp', position: 20 }]
+  FileName;
+
+
+  @EndUserText.label: 'File Size (Bytes)'
+  @UI.lineItem: [{ position: 30 }]
+  @UI.fieldGroup: [{ qualifier: 'GeneralGrp', position: 30 }]
+  FileSize;
+
+  @EndUserText.label: 'File Content'
+  @UI.lineItem: [{ position: 40 }]
+  @UI.fieldGroup: [{ qualifier: 'GeneralGrp', position: 40 }]
+  FileContent;
+
+  // Trường MimeType chỉ dùng làm kỹ thuật hệ thống để đọc file, nên ẩn khỏi UI
+  @UI.hidden: true
+  MimeType;
+
+  @EndUserText.label: 'Reasons for version upgrade'
+  @UI.multiLineText: true
+  @UI.lineItem: [{ position: 45 }]
+  @UI.fieldGroup: [{ qualifier: 'GeneralGrp', position: 45 }]
+  ReasonVerUpgrd;
+
+
+  // =====================================================================
+  // 3. THÔNG TIN QUẢN TRỊ (ADMIN DATA)
+  // =====================================================================
+  @EndUserText.label: 'Created By'
+  @UI.fieldGroup: [{ qualifier: 'AdminGrp', position: 10 }]
+  CreatedBy;
+
+  @EndUserText.label: 'Created At'
+  @UI.lineItem: [{ position: 50 }] // Hiện luôn Ngày tạo ra bảng cho dễ nhìn
+  @UI.fieldGroup: [{ qualifier: 'AdminGrp', position: 20 }]
+  CreatedAt;
+
+  @EndUserText.label: 'Last Changed By'
+  @UI.fieldGroup: [{ qualifier: 'AdminGrp', position: 30 }]
+  LastChangedBy;
+
+  @EndUserText.label: 'Last Changed At'
+  @UI.fieldGroup: [{ qualifier: 'AdminGrp', position: 40 }]
+  LastChangedAt;
+
+  // Ẩn các trường kỹ thuật Draft/Local
+  @UI.hidden: true
+  LocalLastChangedBy;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+
+}

@@ -1,0 +1,23 @@
+@EndUserText.label : 'Draft Database Table for ZTB_ATTACH_D'
+@AbapCatalog.enhancement.category : #EXTENSIBLE_ANY
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table ztb_attach_d {
+
+  key mandt          : mandt not null;
+  key uuid           : sysuuid_x16 not null;
+  moduleobject       : zde_module_object;
+  appid              : zde_app_id;
+  attachment         : zde_attachment;
+  filename           : abap.char(128);
+  mimetype           : abap.char(128);
+  note               : zde_note;
+  createdby          : abp_creation_user;
+  createdat          : abp_creation_tstmpl;
+  locallastchangedby : abp_locinst_lastchange_user;
+  locallastchangedat : abp_locinst_lastchange_tstmpl;
+  lastchangedat      : abp_lastchange_tstmpl;
+  "%admin"           : include sych_bdl_draft_admin_inc;
+
+}

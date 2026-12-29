@@ -1,0 +1,82 @@
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: 'Excel Template',
+    typeNamePlural: 'Excel Templates',
+    title: { type: #STANDARD, value: 'ExcelId' },
+    description: { type: #STANDARD, value: 'Description' }
+  }
+}
+annotate view ZC_TB_EX_LIB_H with
+{
+  // =====================================================================
+  // 1. CẤU HÌNH FACETS (KHỐI HIỂN THỊ TRÊN TRANG CHI TIẾT)
+  // =====================================================================
+  @UI.facet: [
+    { 
+      id: 'GeneralInfo', 
+      purpose: #STANDARD, 
+      type: #FIELDGROUP_REFERENCE, 
+      label: 'General Information', 
+      position: 10, 
+      targetQualifier: 'GeneralGrp' 
+    },
+    { 
+      id: 'Items', 
+      purpose: #STANDARD, 
+      type: #LINEITEM_REFERENCE, 
+      label: 'Excel Items', 
+      position: 20, 
+      targetElement: '_Items' 
+    },
+    { 
+      id: 'AdminData', 
+      purpose: #STANDARD, 
+      type: #FIELDGROUP_REFERENCE, 
+      label: 'Admin Data', 
+      position: 30, 
+      targetQualifier: 'AdminGrp' 
+    }
+  ]
+
+  // =====================================================================
+  // 2. THÔNG TIN CHUNG (GENERAL INFORMATION)
+  // =====================================================================
+  @EndUserText.label: 'Excel ID'
+  @UI.selectionField: [{ position: 10 }]
+  @UI.lineItem: [{ position: 10 }]
+  @UI.fieldGroup: [{ qualifier: 'GeneralGrp', position: 10 }]
+  ExcelId;
+
+  @EndUserText.label: 'Description'
+  @UI.lineItem: [{ position: 20 }]
+  @UI.fieldGroup: [{ qualifier: 'GeneralGrp', position: 20 }]
+  Description;
+
+  // =====================================================================
+  // 3. THÔNG TIN QUẢN TRỊ (ADMIN DATA)
+  // =====================================================================
+  @EndUserText.label: 'Created By'
+  @UI.fieldGroup: [{ qualifier: 'AdminGrp', position: 10 }]
+  CreatedBy;
+
+  @EndUserText.label: 'Created At'
+  @UI.fieldGroup: [{ qualifier: 'AdminGrp', position: 20 }]
+  CreatedAt;
+
+  @EndUserText.label: 'Last Changed By'
+  @UI.fieldGroup: [{ qualifier: 'AdminGrp', position: 30 }]
+  LastChangedBy;
+
+  @EndUserText.label: 'Last Changed At'
+  @UI.fieldGroup: [{ qualifier: 'AdminGrp', position: 40 }]
+  LastChangedAt;
+
+  // Ẩn các trường kỹ thuật Draft/Local không cần thiết cho User
+  @UI.hidden: true
+  LocalLastChangedBy;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+  
+}
